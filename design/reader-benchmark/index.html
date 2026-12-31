@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light" data-font="sans" data-leading="normal" data-width="normal" data-align="left">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Prototipe reader Fiksia: penjelajahan desain yang menggabungkan kekuatan Penana dan Victie.">
+<title>Suara di Balik Cat — Bayang di Balik Gerbang | Fiksia Reader</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c3aed'/%3E%3Cpath d='M16 6l2.6 7.4L26 16l-7.4 2.6L16 26l-2.6-7.4L6 16l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var p = JSON.parse(localStorage.getItem('fiksia.prototype.prefs') || '{}');
+    var allowed = {
+      theme: ['light', 'sepia', 'dark', 'navy'],
+      font: ['sans', 'serif'],
+      leading: ['tight', 'normal', 'loose'],
+      width: ['narrow', 'normal', 'wide'],
+      align: ['left', 'justify']
+    };
+    var root = document.documentElement;
+    Object.keys(allowed).forEach(function (key) {
+      if (p && allowed[key].indexOf(p[key]) !== -1) root.setAttribute('data-' + key, p[key]);
+    });
+    if (p && typeof p.fontSize === 'number' && p.fontSize >= 16 && p.fontSize <= 28) {
+      root.style.setProperty('--reading-size', p.fontSize + 'px');
+      root.setAttribute('data-font-size', String(p.fontSize));
+    } else if (p) {
+      var legacySizes = { small: 16, normal: 20, large: 24, sm: 16, md: 20, lg: 24, xl: 28 };
+      var migrated = legacySizes[p.fontSize] || legacySizes[p.size];
+      if (migrated) {
+        root.style.setProperty('--reading-size', migrated + 'px');
+        root.setAttribute('data-font-size', String(migrated));
+      }
+    }
+  } catch (e) { /* storage can be unavailable on hardened file:// contexts */ }
+})();
+</script>
+<style>
+/* ---------------------------------------------------------------
+   Fiksia Reader prototype
+   Tokens mengikuti resources/css/app.css (surface, on-surface,
+   primary, outline-variant). Tema baca hanya menimpa nilai token.
+   --------------------------------------------------------------- */
+
+:root {
+  --font-ui: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-read-sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-read-serif: Georgia, "Times New Roman", Times, serif;
+
+  --header-h: 66px;
+  --rail-w: 60px;
+  --toc-w: 336px;
+  --shell-max: 1360px;
+  --radius: 16px;
+  --ease: cubic-bezier(.22, .61, .36, 1);
+
+  --reading-font: var(--font-read-sans);
+  --reading-size: 20px;
+  --reading-leading: 1.72;
+  --reading-align: left;
+  --measure: 66ch;
+  --mobile-bar-h: 64px;
+}
+
+/* Tema Terang — kertas hangat Victie; teks 17,9:1 */
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FFF9F2;
+  --text: #1C0F0E;
+  --muted: #5C4A44;
+  --card: #F4EAE1;
+  --card-2: #EDE1D6;
+  --border: #CDBCB0;
+  --border-soft: #E8DCD0;
+  --accent: #7C3AED;
+  --accent-ink: #5B21B6;
+  --on-accent: #ffffff;
+  --accent-soft: #EDE4FF;
+  --on-accent-soft: #2B0B5E;
+  --shadow: 0 18px 44px -24px rgba(43, 17, 5, .30);
+  --shadow-sm: 0 8px 22px -16px rgba(43, 17, 5, .28);
+  --scrim: rgba(24, 10, 4, .45);
+  --glow: rgba(124, 58, 237, .08);
+}
+
+/* Tema Sepia — kertas #F4E8D0; teks 13,0:1 */
+html[data-theme="sepia"] {
+  color-scheme: light;
+  --bg: #F4E8D0;
+  --text: #2B2117;
+  --muted: #6B563F;
+  --card: #EBDCC2;
+  --card-2: #E3D2B4;
+  --border: #CBB892;
+  --border-soft: #E1D1B3;
+  --accent: #7C3AED;
+  --accent-ink: #5B21B6;
+  --on-accent: #ffffff;
+  --accent-soft: #ECE0FF;
+  --on-accent-soft: #2E0A63;
+  --shadow: 0 18px 44px -24px rgba(74, 45, 15, .30);
+  --shadow-sm: 0 8px 22px -16px rgba(74, 45, 15, .26);
+  --scrim: rgba(40, 26, 8, .46);
+  --glow: rgba(138, 90, 43, .10);
+}
+
+/* Tema Gelap — kertas #121212; teks 14,6:1 */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212;
+  --text: #E8E2DA;
+  --muted: #B8B1A8;
+  --card: #1C1B1A;
+  --card-2: #252321;
+  --border: #4B4640;
+  --border-soft: #2D2A27;
+  --accent: #D0BCFF;
+  --accent-ink: #DCCDFF;
+  --on-accent: #2A1245;
+  --accent-soft: #4A3670;
+  --on-accent-soft: #F2EAFF;
+  --shadow: 0 20px 50px -22px rgba(0, 0, 0, .88);
+  --shadow-sm: 0 10px 26px -18px rgba(0, 0, 0, .84);
+  --scrim: rgba(0, 0, 0, .66);
+  --glow: rgba(208, 188, 255, .06);
+}
+
+/* Tema Malam/Navy — kertas #141D2A; teks 14,5:1 */
+html[data-theme="navy"] {
+  color-scheme: dark;
+  --bg: #141D2A;
+  --text: #E8EEF8;
+  --muted: #A9B8CC;
+  --card: #1B2736;
+  --card-2: #233246;
+  --border: #40526A;
+  --border-soft: #2B3A4E;
+  --accent: #B9CCFF;
+  --accent-ink: #CAD9FF;
+  --on-accent: #0E1A2E;
+  --accent-soft: #263A55;
+  --on-accent-soft: #E8EEF8;
+  --shadow: 0 20px 50px -22px rgba(0, 0, 0, .78);
+  --shadow-sm: 0 10px 26px -18px rgba(0, 0, 0, .72);
+  --scrim: rgba(2, 6, 14, .68);
+  --glow: rgba(185, 204, 255, .07);
+}
+
+html[data-font="serif"] { --reading-font: var(--font-read-serif); }
+
+html[data-leading="tight"] { --reading-leading: 1.6; }
+html[data-leading="normal"] { --reading-leading: 1.72; }
+html[data-leading="loose"] { --reading-leading: 1.9; }
+
+html[data-align="justify"] { --reading-align: justify; }
+
+/* Ukuran baris dikunci ke karakter, bukan piksel. 58/66/74ch */
+html[data-width="narrow"] { --measure: 58ch; }
+html[data-width="normal"] { --measure: 66ch; }
+html[data-width="wide"] { --measure: 74ch; }
+
+* { box-sizing: border-box; }
+
+html {
+  scrollbar-gutter: stable;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: background-color .2s var(--ease), color .2s var(--ease);
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 520px at 50% -12%, var(--glow), transparent 68%),
+    radial-gradient(760px 420px at 100% 100%, var(--glow), transparent 72%);
+}
+
+body.overlay-open { overscroll-behavior: contain; }
+
+::selection { background: var(--accent-soft); color: var(--on-accent-soft); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+button { font-family: inherit; }
+
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.icon--fill { fill: currentColor; stroke: none; }
+
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 500;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-180%);
+  transition: transform .16s var(--ease);
+}
+.skip-link:focus { transform: translateY(0); }
+
+/* ---------- Progress bar ---------- */
+
+.progress-track {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 140;
+  background: var(--border-soft);
+  pointer-events: none;
+}
+.progress-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 62%, var(--accent-soft)));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 42%, transparent);
+  transition: width .12s linear;
+}
+
+/* ---------- Header ---------- */
+
+.reader-header {
+  position: sticky;
+  top: 3px;
+  z-index: 100;
+  border-bottom: 1px solid var(--border-soft);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: var(--shell-max);
+  height: var(--header-h);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+}
+.icon-btn:hover { background: var(--card); color: var(--text); }
+.icon-btn .icon { width: 19px; height: 19px; }
+
+.header-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.novel-name {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .005em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chapter-name {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease), transform .16s var(--ease);
+}
+.chip:hover { background: var(--card); color: var(--text); border-color: var(--border); }
+.chip .icon { width: 16px; height: 16px; }
+.chip.is-on {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--on-accent-soft);
+}
+.chip-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.chip-primary:hover { background: var(--accent); color: var(--on-accent); filter: brightness(1.06); }
+
+/* ---------- Shell & rail ---------- */
+
+.shell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--toc-w);
+  gap: 32px;
+  max-width: var(--shell-max);
+  margin: 0 auto;
+  padding: 0 24px 108px;
+  align-items: start;
+}
+
+body.toc-closed .shell {
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+}
+body.toc-closed .toc { display: none; }
+
+.rail {
+  position: sticky;
+  top: calc(3px + var(--header-h) + 26px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: 42px;
+  padding: 9px 7px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-sm);
+}
+
+.rail-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color .16s var(--ease), color .16s var(--ease), transform .16s var(--ease);
+}
+.rail-btn .icon { width: 19px; height: 19px; }
+.rail-btn:hover { background: var(--card); color: var(--text); }
+.rail-btn:active { transform: scale(.96); }
+.rail-btn:disabled { opacity: .3; cursor: not-allowed; background: none; }
+.rail-btn.primary { background: var(--accent); color: var(--on-accent); }
+.rail-btn.primary:hover { filter: brightness(1.06); }
+.rail-sep { width: 22px; height: 1px; background: var(--border-soft); margin: 4px 0; }
+
+.tip {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 13px);
+  z-index: 12;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(-4px);
+  transition: opacity .16s var(--ease), transform .16s var(--ease);
+  box-shadow: var(--shadow-sm);
+}
+.tip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  border: 4px solid transparent;
+  border-right-color: var(--text);
+  transform: translateY(-50%);
+}
+.rail-btn:hover .tip,
+.rail-btn:focus-visible .tip { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+/* ---------- Article ---------- */
+
+.reader-main {
+  min-width: 0;
+  padding-top: 54px;
+}
+
+.chapter {
+  max-width: var(--measure);
+  margin: 0 auto;
+  font-family: var(--reading-font);
+  font-size: clamp(16px, var(--reading-size), 28px);
+  transition: max-width .18s var(--ease);
+}
+
+.chapter-head { margin-bottom: 8px; }
+
+.eyebrow {
+  margin: 0 0 15px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+.chapter h1 {
+  margin: 0;
+  font-size: 1.35em;
+  line-height: 1.14;
+  font-weight: 700;
+  letter-spacing: -.022em;
+  text-wrap: balance;
+  color: var(--text);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 13px;
+  margin-top: 19px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.meta-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.meta-item .icon { width: 14px; height: 14px; opacity: .78; }
+.meta-author { font-weight: 550; color: var(--text); }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .02em;
+}
+.dot { width: 3px; height: 3px; border-radius: 999px; background: var(--border); flex: none; }
+
+.rule {
+  height: 1px;
+  margin: 27px 0 34px;
+  background: linear-gradient(90deg, var(--border), color-mix(in srgb, var(--border) 24%, transparent) 62%, transparent);
+}
+
+.prose {
+  font-family: var(--reading-font);
+  font-size: inherit;
+  line-height: var(--reading-leading);
+  text-align: var(--reading-align);
+  hyphens: auto;
+  color: var(--text);
+  transition: font-size .16s var(--ease), line-height .16s var(--ease);
+}
+
+.prose p {
+  margin: 0 0 1.32em;
+  text-wrap: pretty;
+}
+.prose p:last-child { margin-bottom: 0; }
+
+.prose p:first-of-type::first-letter {
+  float: left;
+  padding: .06em .1em 0 0;
+  font-size: 3.3em;
+  line-height: .82;
+  font-weight: 650;
+  color: var(--accent-ink);
+}
+
+.chapter-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 50px 0 38px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.chapter-end::before,
+.chapter-end::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--border-soft);
+}
+.chapter-end .spark { color: var(--accent); font-size: 13px; letter-spacing: 0; }
+
+.chapter-nav {
+  display: grid;
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+  gap: 13px;
+  font-family: var(--font-ui);
+}
+
+.nav-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 108px;
+  padding: 17px 18px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--card) 55%, var(--bg)));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+}
+.nav-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+.nav-card:active:not(:disabled) { transform: translateY(0); }
+.nav-card.next {
+  text-align: right;
+  align-items: flex-end;
+  background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent-soft) 34%, var(--card)) 72%);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border-soft));
+}
+.nav-card.next .nav-title { font-size: 16px; }
+.nav-card:disabled { opacity: .45; cursor: not-allowed; }
+
+.nav-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.nav-dir .icon { width: 14px; height: 14px; }
+.nav-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.005em;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.nav-num { font-size: 11px; color: var(--muted); }
+
+.back-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 25px; }
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+}
+.ghost-btn:hover { background: var(--card); color: var(--text); border-color: var(--border); }
+.ghost-btn .icon { width: 15px; height: 15px; }
+
+.shortcut-hint {
+  margin: 28px 0 0;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  line-height: 1.9;
+  color: var(--muted);
+  opacity: .82;
+}
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ---------- Table of contents ---------- */
+
+.toc {
+  position: sticky;
+  top: calc(3px + var(--header-h) + 20px);
+  align-self: start;
+  max-height: calc(100vh - var(--header-h) - 46px);
+  margin-top: 42px;
+  padding: 2px 6px 4px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.toc::-webkit-scrollbar { width: 7px; }
+.toc::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+  border: 2px solid var(--bg);
+}
+
+.toc-inner { padding-right: 4px; }
+
+.novel-card {
+  display: flex;
+  gap: 14px;
+  padding: 15px;
+  border: 1px solid var(--border-soft);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--card) 52%, var(--bg)));
+  box-shadow: var(--shadow-sm);
+}
+.novel-cover {
+  flex: none;
+  width: 62px;
+  height: 88px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 8px 18px -10px rgba(20, 8, 40, .55);
+}
+.novel-cover svg { display: block; width: 100%; height: 100%; }
+.novel-info { min-width: 0; padding-top: 2px; }
+.novel-kicker {
+  margin: 0 0 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.novel-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+.novel-author { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); }
+.novel-meta { margin: 8px 0 0; font-size: 10.5px; color: var(--muted); opacity: .9; }
+
+.toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 24px 0 10px;
+  padding: 0 4px;
+}
+.toc-head h2 {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.count-pill {
+  padding: 3px 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.toc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+.toc-item {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) 10px;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+}
+.toc-item:hover { background: var(--card); color: var(--text); }
+.toc-item.is-active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--on-accent-soft);
+}
+.toc-num {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+  opacity: .68;
+}
+.toc-item.is-active .toc-num { color: var(--accent-ink); opacity: 1; }
+.toc-item-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.toc-item-title {
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toc-item.is-active .toc-item-title { font-weight: 650; }
+.toc-item-meta { font-size: 10px; opacity: .7; }
+.toc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+.toc-item.is-active .toc-dot { background: var(--accent-ink); }
+
+.toc-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 20px 4px 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  opacity: .85;
+}
+.toc-note .icon { width: 13px; height: 13px; margin-top: 1px; color: var(--accent-ink); }
+
+/* ---------- Reading HUD ---------- */
+
+.hud {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 15px 7px 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-sm);
+  font-size: 11.5px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.hud-ring { transform: rotate(-90deg); flex: none; }
+.hud-ring circle { fill: none; stroke-width: 2.6; }
+.hud-ring .track { stroke: var(--border-soft); }
+.hud-ring .bar {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset .12s linear;
+}
+.hud-body { display: flex; align-items: baseline; gap: 5px; line-height: 1.2; white-space: nowrap; }
+.hud-body strong { font-size: 12.5px; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
+.hud-body span { font-size: 10.5px; }
+.hud-sep { opacity: .55; }
+
+/* ---------- Mobile bottom bar ---------- */
+
+.mobile-bar { display: none; }
+
+/* ---------- Immersive ---------- */
+
+.immersive-ui { display: none; }
+
+body.immersive .reader-header,
+body.immersive .rail,
+body.immersive .toc,
+body.immersive .mobile-bar,
+body.immersive .hud { display: none; }
+
+body.immersive .shell {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1120px;
+  padding-bottom: 120px;
+}
+body.immersive .reader-main { padding-top: 84px; }
+body.immersive .chapter { max-width: var(--measure); }
+
+body.immersive .immersive-ui { display: block; }
+
+.immersive-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+}
+
+.exit-immersive {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: .72;
+  box-shadow: var(--shadow-sm);
+  transition: opacity .16s var(--ease), background-color .16s var(--ease), color .16s var(--ease);
+}
+.exit-immersive:hover { opacity: 1; background: var(--card); color: var(--text); }
+.exit-immersive kbd { margin-left: 2px; }
+
+.immersive-hotzone {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(560px, 82vw);
+  height: 112px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.immersive-handle {
+  position: absolute;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: .78;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-sm);
+  transition: opacity .16s var(--ease), background-color .16s var(--ease), color .16s var(--ease);
+}
+.immersive-handle:hover { opacity: 1; background: var(--card); color: var(--text); }
+.immersive-handle .icon { width: 15px; height: 15px; transition: transform .18s var(--ease); }
+.immersive-handle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+
+.immersive-bar {
+  position: absolute;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(10px);
+  transition: opacity .18s var(--ease), transform .18s var(--ease);
+}
+.immersive-handle:hover ~ .immersive-bar,
+.immersive-handle:focus-visible ~ .immersive-bar,
+.immersive-bar:hover,
+.immersive-bar:focus-within,
+.immersive-bar.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.immersive-bar .rail-btn { width: 40px; height: 40px; }
+.immersive-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 96px;
+  padding: 0 8px;
+  text-align: center;
+  line-height: 1.2;
+}
+.immersive-progress strong { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.immersive-progress span { font-size: 10px; color: var(--muted); }
+
+/* ---------- Scrim & dialog ---------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  transition: opacity .18s var(--ease);
+}
+.scrim.is-on { opacity: 1; }
+
+/* Author display rules must not defeat the hidden attribute. */
+.dialog[hidden],
+.sheet[hidden],
+.scrim[hidden] { display: none !important; }
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  width: min(566px, calc(100vw - 32px));
+  max-height: min(84vh, 760px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 40px 90px -28px rgba(0, 0, 0, .5);
+  opacity: 0;
+  transform: translate(-50%, -48%) scale(.985);
+  transition: opacity .18s var(--ease), transform .18s var(--ease);
+  overflow: hidden;
+}
+.dialog.is-open { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 20px 15px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg);
+}
+.dialog-head-text { flex: 1 1 auto; min-width: 0; }
+.dialog-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+.dialog-sub { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+
+.dialog-body {
+  padding: 4px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.setting-group {
+  margin: 0;
+  padding: 15px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.setting-group:last-of-type { border-bottom: 0; }
+.setting-group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--card);
+}
+.seg-item { position: relative; flex: 1 1 64px; min-width: 0; }
+.seg-item input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg-item span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 550;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color .15s var(--ease), color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.seg-item span:hover { color: var(--text); }
+.seg-item input:checked + span {
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(20, 10, 40, .12);
+}
+.seg-item input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Theme swatches — radiogroup dengan aria-checked */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.theme-swatch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 82px;
+  padding: 9px 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform .15s var(--ease), border-color .15s var(--ease), background-color .15s var(--ease), color .15s var(--ease);
+}
+.theme-swatch:hover { border-color: var(--border); color: var(--text); transform: translateY(-1px); }
+.theme-swatch[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.swatch-paper {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-family: var(--font-read-serif);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .08), inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+.swatch-light { background: #FFF9F2; color: #1C0F0E; }
+.swatch-sepia { background: #F4E8D0; color: #2B2117; }
+.swatch-dark { background: #121212; color: #E8E2DA; }
+.swatch-navy { background: #141D2A; color: #E8EEF8; }
+.swatch-label { font-size: 11px; font-weight: 600; letter-spacing: .01em; }
+.theme-swatch[aria-checked="true"] .swatch-label { font-weight: 700; }
+.theme-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 9px;
+  line-height: 1;
+}
+.theme-check::before { content: "✓"; }
+.theme-swatch[aria-checked="true"] .theme-check { display: grid; }
+
+/* Ukuran teks numerik 16–28 px */
+.size-control {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: center;
+}
+.step-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+.step-btn:hover { background: var(--card-2); border-color: var(--border); }
+.step-btn:disabled { opacity: .35; cursor: not-allowed; }
+.size-track { min-width: 0; }
+.size-range {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.size-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-soft);
+}
+.size-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.size-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-soft);
+}
+.size-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.size-scale {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: -5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.size-scale span:last-child { text-align: right; }
+.size-value {
+  min-width: 58px;
+  padding: 2px 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.shortcut-block { padding: 16px 0 4px; }
+.shortcut-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 11px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.shortcut-title .icon { width: 14px; height: 14px; }
+.shortcuts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.kbd-group { display: inline-flex; gap: 4px; }
+.shortcuts .kbd-group kbd { min-width: 24px; }
+
+.dialog-foot { padding: 4px 0 0; }
+.reset-btn { width: 100%; min-height: 44px; }
+
+/* ---------- Bottom sheet ---------- */
+
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 205;
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+  border-radius: 24px 24px 0 0;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 -30px 70px -30px rgba(0, 0, 0, .5);
+  transform: translateY(104%);
+  transition: transform .22s var(--ease);
+  padding-bottom: env(safe-area-inset-bottom);
+  overscroll-behavior: contain;
+}
+.sheet.is-open { transform: translateY(0); }
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  margin: 9px auto 2px;
+  border-radius: 999px;
+  background: var(--border);
+  flex: none;
+}
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 18px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  flex: none;
+}
+.sheet-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.sheet-sub { margin: 3px 0 0; font-size: 11px; color: var(--muted); }
+.sheet-body {
+  padding: 10px 12px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet-foot { padding: 0 16px 16px; flex: none; }
+.sheet-foot .ghost-btn { width: 100%; min-height: 46px; }
+
+/* ---------- Toast ---------- */
+
+.toast-region {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 260;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(430px, calc(100vw - 28px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .55);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .18s var(--ease), transform .18s var(--ease);
+}
+.toast.is-in { opacity: 1; transform: translateY(0); }
+.toast-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex: none;
+}
+.toast-text { min-width: 0; }
+
+/* ---------- Tablet: TOC becomes a drawer ---------- */
+
+@media (min-width: 769px) and (max-width: 1023px) {
+  .shell { grid-template-columns: 56px minmax(0, 1fr); gap: 22px; padding-left: 20px; padding-right: 20px; }
+  body.toc-closed .shell { grid-template-columns: 56px minmax(0, 1fr); }
+
+  .toc {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 200;
+    width: min(366px, 88vw);
+    max-height: none;
+    margin: 0;
+    padding: 22px 18px 26px;
+    border-left: 1px solid var(--border);
+    background: var(--bg);
+    box-shadow: -30px 0 70px -30px rgba(0, 0, 0, .45);
+    transform: translateX(104%);
+    transition: transform .22s var(--ease);
+  }
+  body.toc-drawer-open .toc { transform: translateX(0); }
+  .toc-inner { padding-right: 0; }
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 768px) {
+  :root { --header-h: 58px; }
+
+  body { font-size: 14px; }
+
+  .header-inner { gap: 8px; padding: 0 12px; }
+  .header-title { gap: 1px; }
+  .novel-name { font-size: 12.5px; }
+  .chapter-name { font-size: 10.5px; }
+  .header-actions { gap: 4px; }
+  .chip { width: 44px; height: 44px; padding: 0; gap: 0; }
+  .chip .label { display: none; }
+  #tocToggle, #settingsBtn { display: none; }
+  .icon-btn { width: 44px; height: 44px; }
+
+  .shell {
+    display: block;
+    padding: 0 18px;
+  }
+  .rail, .toc, .hud { display: none !important; }
+  .reader-main {
+    padding-top: 28px;
+    padding-bottom: calc(var(--mobile-bar-h) + 34px + env(safe-area-inset-bottom));
+  }
+  .chapter { max-width: 100%; }
+
+  .eyebrow { font-size: 10px; margin-bottom: 12px; }
+  .meta { margin-top: 15px; gap: 6px 10px; font-size: 11.5px; }
+  .meta .dot { display: none; }
+  .rule { margin: 22px 0 26px; }
+
+  .prose p:first-of-type::first-letter { font-size: 3em; }
+
+  .chapter-end { margin: 38px 0 28px; }
+  .chapter-nav { grid-template-columns: 1fr; gap: 10px; }
+  .nav-card { min-height: 92px; padding: 15px 16px; }
+  .nav-card.next { text-align: left; align-items: flex-start; }
+  .nav-card.next .nav-dir { flex-direction: row; }
+
+  .shortcut-hint { display: none; }
+
+  .mobile-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 90;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.18fr 1fr 1fr;
+    align-items: stretch;
+    gap: 2px;
+    padding: 6px 7px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border-soft);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    backdrop-filter: blur(18px) saturate(1.3);
+    box-shadow: 0 -12px 30px -24px rgba(0, 0, 0, .4);
+    transition: transform .2s var(--ease), opacity .2s var(--ease);
+  }
+  body.bar-hidden .mobile-bar {
+    transform: translateY(calc(100% + env(safe-area-inset-bottom)));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .mobile-bar:focus-within {
+    transform: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  .mobile-bar button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    padding: 2px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 9.5px;
+    font-weight: 550;
+    letter-spacing: .01em;
+    cursor: pointer;
+  }
+  .mobile-bar button .icon { width: 19px; height: 19px; }
+  .mobile-bar button:active { background: var(--card); }
+  .mobile-bar button:disabled { opacity: .3; }
+  .m-progress {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    line-height: 1.15;
+    color: var(--muted);
+  }
+  .m-progress strong { font-size: 15px; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
+  .m-progress small { font-size: 8.5px; }
+
+  .toast-region { bottom: calc(82px + env(safe-area-inset-bottom)); }
+
+  .dialog {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 88dvh;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 24px 24px 0 0;
+    transform: translateY(102%);
+    transition: transform .22s var(--ease), opacity .18s var(--ease);
+  }
+  .dialog.is-open { transform: translateY(0); }
+  .dialog-head { padding: 8px 16px 14px; position: relative; }
+  .dialog-head::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border);
+    transform: translateX(-50%);
+  }
+  .dialog-head h2 { font-size: 15px; margin-top: 8px; }
+  .dialog-body { padding: 4px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .seg-item span { min-height: 44px; }
+  .seg-item input:checked + span { box-shadow: none; border: 1px solid var(--border); }
+
+  .sheet { max-height: 86dvh; }
+
+  .exit-immersive { top: 12px; right: 12px; min-height: 44px; }
+  .immersive-bar { bottom: calc(68px + env(safe-area-inset-bottom)); }
+  body.immersive .reader-main { padding-top: 64px; }
+  body.immersive .shell { padding-bottom: 120px; }
+}
+
+/* ---------- Motion preference ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h5M15 7h5M4 17h10M19 17h1"/><circle cx="12" cy="7" r="2.2"/><circle cx="16.5" cy="17" r="2.2"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M5 14v5a1 1 0 001 1h12a1 1 0 001-1v-5"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 4h11a1 1 0 011 1v15l-6.5-4.2L5.5 20V5a1 1 0 011-1z"/></symbol>
+  <symbol id="i-bookmark-fill" viewBox="0 0 24 24"><path d="M6.5 4h11a1 1 0 011 1v15l-6.5-4.2L5.5 20V5a1 1 0 011-1z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10 10h.01M13 10h.01M16 10h.01M8 14h8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v18H6.5A2.5 2.5 0 014 18.5z"/><path d="M4 18.5A2.5 2.5 0 016.5 16H20"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M4.8 9A8 8 0 1112 20a8 8 0 01-6.9-4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+</svg>
+
+<a class="skip-link" href="#chapterBody">Lewati ke isi bacaan</a>
+
+<div class="progress-track" id="progressTrack" role="progressbar" aria-label="Progres baca bab" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 persen">
+  <div class="progress-fill" id="progressFill"></div>
+</div>
+
+<header class="reader-header">
+  <div class="header-inner">
+    <button type="button" class="icon-btn" id="backBtn" aria-label="Kembali ke halaman novel" title="Kembali ke novel">
+      <svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>
+    </button>
+
+    <div class="header-title">
+      <span class="novel-name">Bayang di Balik Gerbang</span>
+      <span class="chapter-name" id="headerChapter">Bab 1 · Suara di Balik Cat</span>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="chip" id="bookmarkBtn" aria-pressed="false" aria-label="Simpan bookmark bab ini">
+        <svg class="icon" aria-hidden="true"><use id="bookmarkUse" href="#i-bookmark"/></svg>
+        <span class="label" id="bookmarkLabel">Bookmark</span>
+      </button>
+      <button type="button" class="chip" id="tocToggle" aria-expanded="true" aria-controls="tocAside">
+        <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+        <span class="label">Daftar Bab</span>
+      </button>
+      <button type="button" class="chip" id="settingsBtn" aria-expanded="false" aria-controls="settingsPanel" aria-haspopup="dialog">
+        <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+        <span class="label">Atur</span>
+      </button>
+      <button type="button" class="chip chip-primary" id="immersiveBtn" aria-pressed="false" aria-label="Masuk mode imersif">
+        <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>
+        <span class="label" id="immersiveLabel">Imersif</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="shell" id="shell">
+
+  <nav class="rail" aria-label="Kontrol baca">
+    <button type="button" class="rail-btn" id="railPrev" aria-label="Bab sebelumnya">
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+      <span class="tip" aria-hidden="true">Bab sebelumnya</span>
+    </button>
+    <button type="button" class="rail-btn" id="railNext" aria-label="Bab berikutnya">
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+      <span class="tip" aria-hidden="true">Bab berikutnya</span>
+    </button>
+    <span class="rail-sep" aria-hidden="true"></span>
+    <button type="button" class="rail-btn" id="railToc" aria-label="Daftar bab" aria-expanded="true" aria-controls="tocAside">
+      <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+      <span class="tip" aria-hidden="true">Daftar bab</span>
+    </button>
+    <button type="button" class="rail-btn" id="railSettings" aria-label="Pengaturan baca" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel">
+      <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+      <span class="tip" aria-hidden="true">Atur tampilan</span>
+    </button>
+    <span class="rail-sep" aria-hidden="true"></span>
+    <button type="button" class="rail-btn primary" id="railImmersive" aria-label="Masuk mode imersif" aria-pressed="false">
+      <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>
+      <span class="tip" aria-hidden="true">Mode imersif</span>
+    </button>
+    <button type="button" class="rail-btn" id="railShare" aria-label="Bagikan bab">
+      <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>
+      <span class="tip" aria-hidden="true">Bagikan</span>
+    </button>
+  </nav>
+
+  <main class="reader-main" id="main">
+    <article class="chapter" id="chapter" aria-labelledby="chapterTitle">
+      <header class="chapter-head">
+        <p class="eyebrow" id="chapterEyebrow">Bab 1</p>
+        <h1 id="chapterTitle">Suara di Balik Cat</h1>
+        <div class="meta" aria-label="Informasi bab">
+          <span class="meta-item meta-author">
+            <span class="avatar" aria-hidden="true">AS</span>
+            <span id="metaAuthor">Aksara Senja</span>
+          </span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="meta-item">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+            <time id="metaDate" datetime="2025-05-12">12 Mei 2025</time>
+          </span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="meta-item">
+            <svg class="icon" aria-hidden="true"><use href="#i-text"/></svg>
+            <span id="metaWords">0 kata</span>
+          </span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="meta-item">
+            <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
+            <span id="metaTime">± 1 menit baca</span>
+          </span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="meta-item">
+            <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>
+            <span id="metaViews">0 kali dibaca</span>
+          </span>
+        </div>
+      </header>
+
+      <div class="rule" aria-hidden="true"></div>
+
+      <div class="prose" id="chapterBody"></div>
+
+      <div class="chapter-end"><span class="spark" aria-hidden="true">✦</span><span id="chapterEndLabel">Akhir Bab 1</span><span class="spark" aria-hidden="true">✦</span></div>
+
+      <nav class="chapter-nav" aria-label="Navigasi bab">
+        <button type="button" class="nav-card" id="footPrev">
+          <span class="nav-dir"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg> Bab sebelumnya</span>
+          <span class="nav-title" id="footPrevTitle">Awal cerita</span>
+          <span class="nav-num" id="footPrevMeta">Tidak ada bab sebelumnya</span>
+        </button>
+        <button type="button" class="nav-card next" id="footNext">
+          <span class="nav-dir">Bab berikutnya <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></span>
+          <span class="nav-title" id="footNextTitle">Tamat</span>
+          <span class="nav-num" id="footNextMeta">Tidak ada bab berikutnya</span>
+        </button>
+      </nav>
+
+      <div class="back-row">
+        <button type="button" class="ghost-btn" id="backToToc">
+          <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+          Kembali ke daftar bab
+        </button>
+        <button type="button" class="ghost-btn" id="goTop">
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+          Kembali ke atas
+        </button>
+      </div>
+
+      <p class="shortcut-hint">
+        <kbd>←</kbd> <kbd>→</kbd> ganti bab · <kbd>J</kbd> <kbd>K</kbd> gulir · <kbd>F</kbd> imersif · <kbd>T</kbd> tema · <kbd>S</kbd> atur
+      </p>
+    </article>
+  </main>
+
+  <aside class="toc" id="tocAside" aria-label="Daftar bab">
+    <div class="toc-inner">
+      <div class="novel-card">
+        <div class="novel-cover" aria-hidden="true">
+          <svg viewBox="0 0 62 88" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="coverGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#3b1d6e"/>
+                <stop offset=".55" stop-color="#241338"/>
+                <stop offset="1" stop-color="#120c1c"/>
+              </linearGradient>
+              <linearGradient id="coverGlow" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="#d0bcff" stop-opacity=".05"/>
+                <stop offset=".6" stop-color="#d0bcff" stop-opacity=".22"/>
+                <stop offset="1" stop-color="#d0bcff" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <rect width="62" height="88" fill="url(#coverGrad)"/>
+            <circle cx="48" cy="14" r="13" fill="url(#coverGlow)"/>
+            <path d="M13 88V43a18 18 0 0136 0v45" fill="none" stroke="#d0bcff" stroke-opacity=".42" stroke-width="1.2"/>
+            <path d="M18 88V45a13 13 0 0126 0v43" fill="none" stroke="#d0bcff" stroke-opacity=".22" stroke-width=".8"/>
+            <path d="M31 20v68M25 88V46a6 6 0 0112 0v42" fill="none" stroke="#d0bcff" stroke-opacity=".18" stroke-width=".7"/>
+            <path d="M10 88h42" stroke="#d0bcff" stroke-opacity=".3" stroke-width=".8"/>
+            <circle cx="31" cy="10" r="1.2" fill="#eaddff" fill-opacity=".8"/>
+            <circle cx="49" cy="30" r=".9" fill="#eaddff" fill-opacity=".45"/>
+            <circle cx="14" cy="23" r=".7" fill="#eaddff" fill-opacity=".35"/>
+          </svg>
+        </div>
+        <div class="novel-info">
+          <p class="novel-kicker">Sedang dibaca</p>
+          <p class="novel-title">Bayang di Balik Gerbang</p>
+          <p class="novel-author">oleh Aksara Senja</p>
+          <p class="novel-meta" id="novelMeta">3 bab · 1.500 kata</p>
+        </div>
+      </div>
+
+      <div class="toc-head">
+        <h2>Daftar Bab</h2>
+        <span class="count-pill" id="tocCount">3 bab</span>
+      </div>
+
+      <ol class="toc-list" id="tocList"></ol>
+
+      <div class="toc-note">
+        <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+        <span>Progres baca dan preferensi tersimpan otomatis di perangkat ini. Tanpa iklan.</span>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="hud" id="hud" aria-hidden="true">
+  <svg class="hud-ring" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <circle class="track" cx="17" cy="17" r="15"/>
+    <circle class="bar" id="hudRing" cx="17" cy="17" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/>
+  </svg>
+  <div class="hud-body">
+    <strong id="hudPct">0%</strong>
+    <span class="hud-sep" aria-hidden="true">·</span>
+    <span id="hudRemain">sisa 2 mnt</span>
+  </div>
+</div>
+
+<nav class="mobile-bar" id="mobileBar" aria-label="Kontrol baca">
+  <button type="button" id="mPrev" aria-label="Bab sebelumnya">
+    <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+    <span>Sebelum</span>
+  </button>
+  <button type="button" id="mToc" aria-label="Daftar bab" aria-haspopup="dialog" aria-expanded="false" aria-controls="chapterSheet">
+    <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+    <span>Daftar Bab</span>
+  </button>
+  <div class="m-progress">
+    <strong id="mPercent">0%</strong>
+    <small id="mRemain">sisa 2 mnt</small>
+  </div>
+  <button type="button" id="mSettings" aria-label="Pengaturan baca" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel">
+    <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+    <span>Atur</span>
+  </button>
+  <button type="button" id="mNext" aria-label="Bab berikutnya">
+    <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    <span>Lanjut</span>
+  </button>
+</nav>
+
+<div class="immersive-ui" id="immersiveUI">
+  <button type="button" class="exit-immersive" id="exitImmersive">
+    <svg class="icon" aria-hidden="true"><use href="#i-collapse"/></svg>
+    Keluar Imersif
+    <kbd>Esc</kbd>
+  </button>
+  <button type="button" class="immersive-handle" id="immersiveHandle" aria-expanded="false" aria-controls="immersiveBar" aria-label="Tampilkan kontrol baca">
+    <svg class="icon" aria-hidden="true"><use href="#i-chevron-up"/></svg>
+    <span>Kontrol baca</span>
+  </button>
+  <div class="immersive-bar" id="immersiveBar" role="group" aria-label="Kontrol imersif">
+    <button type="button" class="rail-btn" id="iPrev" aria-label="Bab sebelumnya">
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+    </button>
+    <div class="immersive-progress">
+      <strong id="iPercent">0%</strong>
+      <span id="iRemain">± 6 mnt tersisa</span>
+    </div>
+    <button type="button" class="rail-btn" id="iNext" aria-label="Bab berikutnya">
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<div class="dialog" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="dialog-head">
+    <div class="dialog-head-text">
+      <h2 id="settingsTitle">Pengaturan baca</h2>
+      <p class="dialog-sub">Sesuaikan kenyamanan membaca. Tersimpan otomatis di perangkat ini.</p>
+    </div>
+    <button type="button" class="icon-btn" id="settingsClose" aria-label="Tutup pengaturan">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+
+  <div class="dialog-body">
+    <fieldset class="setting-group">
+      <legend id="themeLegend">Tema kertas</legend>
+      <div class="theme-grid" id="themeGroup" role="radiogroup" aria-labelledby="themeLegend">
+        <button type="button" class="theme-swatch" role="radio" aria-checked="true" tabindex="0" data-theme-value="light" aria-label="Tema Terang">
+          <span class="swatch-paper swatch-light" aria-hidden="true">Aa</span>
+          <span class="swatch-label">Terang</span>
+          <span class="theme-check" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="theme-swatch" role="radio" aria-checked="false" tabindex="-1" data-theme-value="sepia" aria-label="Tema Sepia">
+          <span class="swatch-paper swatch-sepia" aria-hidden="true">Aa</span>
+          <span class="swatch-label">Sepia</span>
+          <span class="theme-check" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="theme-swatch" role="radio" aria-checked="false" tabindex="-1" data-theme-value="dark" aria-label="Tema Gelap">
+          <span class="swatch-paper swatch-dark" aria-hidden="true">Aa</span>
+          <span class="swatch-label">Gelap</span>
+          <span class="theme-check" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="theme-swatch" role="radio" aria-checked="false" tabindex="-1" data-theme-value="navy" aria-label="Tema Malam, navy">
+          <span class="swatch-paper swatch-navy" aria-hidden="true">Aa</span>
+          <span class="swatch-label">Malam</span>
+          <span class="theme-check" aria-hidden="true"></span>
+        </button>
+      </div>
+    </fieldset>
+
+    <fieldset class="setting-group">
+      <legend>Font</legend>
+      <div class="segmented">
+        <label class="seg-item"><input type="radio" name="font" value="sans" checked><span>Sans</span></label>
+        <label class="seg-item"><input type="radio" name="font" value="serif"><span>Serif</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="setting-group">
+      <legend>Ukuran teks</legend>
+      <div class="size-control">
+        <button type="button" class="step-btn" id="fontDown" aria-label="Perkecil ukuran teks">−</button>
+        <div class="size-track">
+          <input class="size-range" type="range" id="fontSize" name="fontSize" min="16" max="28" step="1" value="20" aria-label="Ukuran teks" aria-describedby="fontSizeValue">
+          <div class="size-scale">
+            <span>16 px</span>
+            <output class="size-value" id="fontSizeValue" for="fontSize">20 px</output>
+            <span>28 px</span>
+          </div>
+        </div>
+        <button type="button" class="step-btn" id="fontUp" aria-label="Perbesar ukuran teks">+</button>
+      </div>
+    </fieldset>
+
+    <fieldset class="setting-group">
+      <legend>Spasi baris</legend>
+      <div class="segmented">
+        <label class="seg-item"><input type="radio" name="leading" value="tight"><span>Rapat</span></label>
+        <label class="seg-item"><input type="radio" name="leading" value="normal" checked><span>Sedang</span></label>
+        <label class="seg-item"><input type="radio" name="leading" value="loose"><span>Luang</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="setting-group">
+      <legend>Lebar</legend>
+      <div class="segmented">
+        <label class="seg-item"><input type="radio" name="width" value="narrow"><span>Sempit</span></label>
+        <label class="seg-item"><input type="radio" name="width" value="normal" checked><span>Normal</span></label>
+        <label class="seg-item"><input type="radio" name="width" value="wide"><span>Lebar</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="setting-group">
+      <legend>Perataan</legend>
+      <div class="segmented">
+        <label class="seg-item"><input type="radio" name="align" value="left" checked><span>Kiri</span></label>
+        <label class="seg-item"><input type="radio" name="align" value="justify"><span>Rata kiri-kanan</span></label>
+      </div>
+    </fieldset>
+
+    <div class="shortcut-block">
+      <p class="shortcut-title"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg> Pintasan papan tombol</p>
+      <div class="shortcuts">
+        <span class="kbd-group"><kbd>←</kbd><kbd>→</kbd></span><span>Bab sebelumnya / berikutnya</span>
+        <span class="kbd-group"><kbd>J</kbd><kbd>K</kbd></span><span>Gulir ke bawah / atas</span>
+        <span class="kbd-group"><kbd>F</kbd></span><span>Masuk atau keluar mode imersif</span>
+        <span class="kbd-group"><kbd>T</kbd></span><span>Ganti tema baca</span>
+        <span class="kbd-group"><kbd>S</kbd></span><span>Buka panel pengaturan</span>
+        <span class="kbd-group"><kbd>Esc</kbd></span><span>Tutup panel atau keluar imersif</span>
+      </div>
+    </div>
+
+    <div class="dialog-foot">
+      <button type="button" class="ghost-btn reset-btn" id="resetPrefs">
+        <svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>
+        Atur ulang preferensi
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="chapterSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <div class="dialog-head-text">
+      <h2 id="sheetTitle">Daftar Bab</h2>
+      <p class="sheet-sub" id="sheetMeta">Bayang di Balik Gerbang · 3 bab</p>
+    </div>
+    <button type="button" class="icon-btn" id="sheetClose" aria-label="Tutup daftar bab">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <ol class="toc-list" id="sheetTocList"></ol>
+  </div>
+  <div class="sheet-foot">
+    <button type="button" class="ghost-btn" id="sheetBackToTop">
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron-up"/></svg>
+      Kembali ke bacaan
+    </button>
+  </div>
+</div>
+
+<div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+<div class="sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- Data ---------------- */
+
+  const NOVEL = {
+    title: 'Bayang di Balik Gerbang',
+    author: 'Aksara Senja',
+    initials: 'AS',
+    genre: 'Fiksi sastra'
+  };
+
+  const CHAPTERS = [
+    {
+      id: 'bab-1',
+      number: 1,
+      title: 'Suara di Balik Cat',
+      published: '2025-05-12',
+      views: 12480,
+      paragraphs: [
+        'Rumah itu tidak berubah, kecuali pagarnya. Dua belas tahun aku meninggalkannya, dan satu-satunya yang tampak menua lebih cepat daripada kenanganku adalah besi berkarat yang dicat ulang setiap musim hujan oleh tangan yang kini sudah tidak ada.',
+        'Aku berdiri di seberang jalan dengan koper di tangan, menghitung retak pada cat putih yang mengelupas seperti kulit terbakar. Di bawah lampu jalan yang berkedip, bayangan gerbang itu memanjang ke arahku, seolah hendak mengatakan sesuatu yang sudah lama tertahan di antara engsel dan tanah.',
+        '"Kau yakin mau menginap di sini?" tanya Pak Harun, penjaga warung di ujung gang, ketika aku membeli air mineral. Ia tidak menatapku. Matanya mengikuti seseorang yang tidak ada di jalan itu. "Nenekmu bilang rumah ini tidak pernah kosong."',
+        'Aku tertawa kecil. Nenek memang suka bercerita. Setiap sebelum tidur, ia menutup semua pintu dua kali, lalu berbisik bahwa gerbang depan harus selalu dikunci karena ada tamu yang datang hanya untuk menghitung langkah. Aku dulu mengira itu dongeng untuk anak yang tak mau tidur.',
+        'Malam pertama, rumah itu terasa lebih dingin daripada yang seharusnya. Aku membuka jendela kamar, membiarkan angin membawa bau tanah dan melati. Di luar, gerbang berdiri diam. Tapi ketika aku mematikan lampu, aku mendengar bunyi logam beradu, pelan, seperti seseorang menggoyang gagang pintu dengan hati-hati agar tidak ketahuan.',
+        'Aku menyalakan lampu lagi. Bunyi itu berhenti. Aku menunggu tiga napas, lalu mematikannya. Bunyi itu kembali, lebih dekat. Bukan dari gerbang depan. Dari lemari di sudut kamar, tempat nenek menyimpan alat jahit dan kaleng biskuit yang tidak pernah dibuka.',
+        'Di dalam kaleng itu, di antara benang dan kancing, ada sebuah kunci. Kecil, berkarat di ujungnya, dengan liontin kuningan berbentuk gerbang. Aku tidak ingat pernah melihatnya. Di bawah kaleng, terselip selembar kertas yang sudah menguning, bertuliskan namaku dengan tinta yang belum pudar.',
+        '"Jangan dibuka kalau belum siap," begitu bunyi tulisan itu. Tidak ada tanda tangan. Tidak ada tanggal. Hanya huruf-huruf yang miring ke kanan, seperti ditulis tergesa-gesa oleh seseorang yang terus melihat ke belakang.',
+        'Aku duduk di lantai sampai subuh, memutar kunci itu di antara jari. Setiap kali logamnya menyentuh kulit, aku mendengar suara yang sama: langkah kaki di halaman, berhenti tepat di depan pintu, lalu menghilang. Bukan suara yang mengancam. Lebih seperti seseorang yang menunggu dipersilakan masuk.',
+        'Ketika matahari akhirnya naik, aku membuka pintu belakang dan menemukan bahwa cat di gerbang samping sudah terkelupas membentuk sesuatu. Bukan retak biasa. Sebuah nama. Namaku. Ditulis dari sisi dalam, tempat tidak ada orang yang bisa berdiri.'
+      ]
+    },
+    {
+      id: 'bab-2',
+      number: 2,
+      title: 'Kunci yang Tak Pernah Dipakai',
+      published: '2025-05-19',
+      views: 9820,
+      paragraphs: [
+        'Aku menghabiskan pagi dengan mengelilingi rumah. Setiap jendela, setiap celah di dinding, setiap pot bunga yang sudah lama mati, aku periksa. Tidak ada pintu yang cocok dengan kunci itu. Tidak ada lubang kunci yang bentuknya sama dengan liontin kuningan di ujungnya.',
+        '"Itu kunci kamar belakang," kata Bu Lastri, tetangga yang datang membawa nasi bungkus dan cerita. "Dulu dipakai nenekmu untuk menyimpan surat. Tapi kamarnya sudah ditutup sejak bapakmu masih kecil." Ia menyeruput kopi, lalu menambahkan, "Kau tahu, kan, kenapa keluarganya pindah?"',
+        'Aku menggeleng. Yang kuingat hanya rumah ini, dan bagaimana nenek selalu menutup pintu kamar belakang dengan tubuhnya setiap kali aku lewat. "Tidak ada yang perlu dilihat," katanya. Aku dulu percaya. Anak-anak selalu percaya pada pintu yang dijaga orang dewasa.',
+        'Sepulang Bu Lastri, aku menyusuri lorong menuju kamar itu. Pintunya terkunci, tentu saja. Tapi di samping gagangnya, ada goresan halus di kayu, seperti tanda yang dibuat dengan kuku. Aku menempelkan telinga. Di dalam, sunyi. Sunyi yang terlalu penuh.',
+        'Kunci itu masuk dengan bunyi klik yang bersih, seolah baru diminyaki kemarin. Aku menahan napas dan mendorong pintu. Di dalamnya: meja tulis, rak buku kosong, dan satu kursi yang menghadap jendela. Tidak ada debu di kursi itu. Di lantai, jejak kaki kecil mengarah ke jendela, lalu berhenti.',
+        'Di atas meja ada buku tulis bersampul kain. Halaman pertama berisi daftar nama. Namaku ada di baris terakhir, ditulis dengan tinta yang sama seperti di kertas dalam kaleng. Di atasnya, nama-nama lain, semuanya dicoret. Di samping setiap nama, ada tanggal dan satu kata: "dikembalikan."',
+        'Aku membalik halaman. Bertahun-tahun catatan, tentang anak-anak yang datang ke rumah ini, tentang permainan di halaman belakang, tentang gerbang yang tidak boleh dibuka setelah magrib. Nenek mencatat semuanya seperti seorang penjaga mercusuar mencatat kapal yang lewat.',
+        'Di halaman terakhir, tertulis: "Yang terakhir tidak boleh dikembalikan. Ia harus tinggal, supaya yang lain bisa pulang." Di bawahnya, tanggal lahirku. Aku membaca kalimat itu berkali-kali sampai huruf-hurufnya kehilangan bentuk.',
+        'Malam itu aku bermimpi berdiri di halaman, menghadap gerbang yang terbuka. Di luar gerbang ada jalan yang tidak pernah kulihat, dan di ujung jalan itu, seseorang melambai. Wajahnya tidak jelas, tapi aku tahu ia sedang menungguku. Aku melangkah maju. Gerbang berderit. Aku terbangun dengan tangan menempel di kenop pintu kamar.',
+        'Di bawah pintu, terselip sesuatu yang tadi tidak ada: sebuah foto lama. Rumah ini, gerbang ini, dan seorang anak perempuan berdiri di depannya. Di belakang foto, tertulis: "Rumah ini, 1998. Jangan lupa mengunci dari dalam."'
+      ]
+    },
+    {
+      id: 'bab-3',
+      number: 3,
+      title: 'Nama yang Tertinggal di Ambang',
+      published: '2025-05-26',
+      views: 11405,
+      paragraphs: [
+        'Aku tidak percaya pada hantu. Setidaknya, itu yang kubilang pada diriku sendiri sambil menaiki tangga dengan senter di tangan. Tapi malam ketiga, rumah itu mulai mengingatku dengan cara yang tidak bisa dijelaskan oleh pipa air atau angin yang mengalir di celah dinding.',
+        'Ayah menelepon menjelang tengah malam. Suaranya jauh, seperti datang dari ruangan yang pintunya tertutup. "Kau di rumah nenek?" tanyanya. Aku menjawab ya. Ia diam lama. "Kalau gerbang samping terbuka, jangan coba menutupnya sendirian."',
+        '"Kenapa?" tanyaku. Ia tidak menjawab. Hanya ada suara napas, lalu sambungan terputus. Aku menatap layar ponsel sampai mati, lalu menyadari bahwa tidak ada sinyal di rumah ini sejak tadi sore. Ayah tidak mungkin menelepon.',
+        'Aku keluar ke halaman dengan jaket nenek yang masih berbau kayu cendana. Gerbang samping terbuka. Angin tidak bertiup, tapi daun-daun di halaman bergerak ke satu arah, menuju celah sempit di antara gerbang dan pagar batu.',
+        'Di celah itu berdiri seorang anak perempuan. Dia tidak bergerak. Rambutnya basah, padahal tidak hujan. Aku ingin berlari, tapi kakiku seperti ditanam. "Kau cucu Nenek?" tanyanya. Suaranya persis seperti suaraku waktu kecil.',
+        'Aku mengangguk. Dia tersenyum, lalu mengangkat tangan. Di telapak tangannya ada kunci yang sama dengan yang kutemukan di kaleng. "Ini punyamu," katanya. "Aku hanya menjaganya sampai kau pulang."',
+        'Aku mengambil kunci itu. Dingin. Saat jari kami bersentuhan, aku melihat sekilas: halaman yang sama, puluhan tahun lalu, anak-anak berlarian, dan seorang perempuan muda—nenekku—berdiri di ambang pintu, menghitung mereka satu per satu sebelum gerbang ditutup.',
+        '"Nenek bilang, setiap gerbang harus punya penjaga," kata anak itu. "Supaya yang di dalam tidak keluar, dan yang di luar tidak masuk." Ia menunduk. "Aku penjaga yang terakhir. Tapi aku lelah. Kau mau menggantikanku?"',
+        'Aku menoleh ke rumah. Lampu kamar nenek menyala, padahal aku belum menyalakannya. Di jendela, sesosok bayangan berdiri diam, seperti menunggu jawaban. Aku menggenggam kunci itu erat-erat, merasakan logamnya menghangat di telapak tangan.',
+        '"Tidak," kataku. "Tapi aku akan tinggal sampai gerbang ini bisa ditutup dengan benar." Anak itu mengangguk, seolah sudah tahu. Ia melangkah mundur ke dalam celah, dan untuk pertama kalinya, aku melihat bahwa di baliknya bukan halaman, melainkan jalan panjang yang dipenuhi nama-nama yang pernah dicoret dari buku tulis.',
+        'Pagi berikutnya, gerbang samping tertutup rapat. Cat yang terkelupas sudah mengering, membentuk pola yang tidak lagi menyerupai namaku. Di meja dapur, ada secangkir kopi yang masih hangat dan sebuah buku tulis baru, halaman pertamanya kosong.',
+        'Aku menulis namaku di baris pertama, lalu menutup buku. Dari luar, samar-samar, aku mendengar suara gerbang berderit. Kali ini, bunyinya seperti seseorang yang pamit.'
+      ]
+    }
+  ];
+
+  const DEFAULT_PREFS = { theme: 'light', font: 'sans', fontSize: 20, leading: 'normal', width: 'normal', align: 'left' };
+  const ALLOWED = {
+    theme: ['light', 'sepia', 'dark', 'navy'],
+    font: ['sans', 'serif'],
+    leading: ['tight', 'normal', 'loose'],
+    width: ['narrow', 'normal', 'wide'],
+    align: ['left', 'justify']
+  };
+  const LEGACY_SIZE = { sm: 16, md: 20, lg: 24, xl: 28, small: 16, normal: 20, large: 24 };
+  const THEME_ORDER = ['light', 'sepia', 'dark', 'navy'];
+  const THEME_LABEL = { light: 'Terang', sepia: 'Sepia', dark: 'Gelap', navy: 'Malam' };
+
+  const PREF_KEY = 'fiksia.prototype.prefs';
+  const POS_PREFIX = 'fiksia.prototype.pos.';
+  const BOOKMARK_KEY = 'fiksia.prototype.bookmarks';
+  const LAST_CHAPTER_KEY = 'fiksia.prototype.chapter';
+  const WORDS_PER_MINUTE = 200;
+
+  /* ---------------- Safe storage ---------------- */
+
+  const memory = new Map();
+  const store = {
+    get: function (key) {
+      try { return window.localStorage.getItem(key); }
+      catch (e) { return memory.has(key) ? memory.get(key) : null; }
+    },
+    set: function (key, value) {
+      try { window.localStorage.setItem(key, value); }
+      catch (e) { memory.set(key, value); }
+    },
+    remove: function (key) {
+      try { window.localStorage.removeItem(key); }
+      catch (e) { memory.delete(key); }
+    }
+  };
+
+  /* ---------------- Helpers ---------------- */
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function countWords(text) {
+    var parts = text.trim().split(/\s+/);
+    return parts.filter(Boolean).length;
+  }
+
+  function formatInt(value) {
+    try { return new Intl.NumberFormat('id-ID').format(value); }
+    catch (e) { return String(value); }
+  }
+
+  function formatCompact(value) {
+    if (value >= 1000) {
+      var short = Math.round(value / 100) / 10;
+      return String(short).replace('.', ',') + ' rb';
+    }
+    return String(value);
+  }
+
+  function formatDate(iso) {
+    try {
+      return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+        .format(new Date(iso + 'T00:00:00'));
+    } catch (e) { return iso; }
+  }
+
+  function readMinutes(words) {
+    return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
+  }
+
+  function scrollBehavior() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  }
+
+  CHAPTERS.forEach(function (chapter) {
+    chapter.words = chapter.paragraphs.reduce(function (total, paragraph) {
+      return total + countWords(paragraph) + 1;
+    }, 0);
+    chapter.minutes = readMinutes(chapter.words);
+  });
+
+  var totalWords = CHAPTERS.reduce(function (total, chapter) { return total + chapter.words; }, 0);
+
+  /* ---------------- Preferences ---------------- */
+
+  function loadPrefs() {
+    var parsed = {};
+    try { parsed = JSON.parse(store.get(PREF_KEY) || '{}'); }
+    catch (e) { parsed = {}; }
+    var prefs = Object.assign({}, DEFAULT_PREFS);
+    ['theme', 'font', 'leading', 'width', 'align'].forEach(function (key) {
+      var value = parsed && parsed[key];
+      if (ALLOWED[key] && ALLOWED[key].indexOf(value) !== -1) prefs[key] = value;
+    });
+    if (parsed && typeof parsed.fontSize === 'number' && Number.isFinite(parsed.fontSize)) {
+      prefs.fontSize = clamp(Math.round(parsed.fontSize), 16, 28);
+    } else if (parsed && typeof parsed.fontSize === 'string' && LEGACY_SIZE[parsed.fontSize]) {
+      prefs.fontSize = LEGACY_SIZE[parsed.fontSize];
+    } else if (parsed && typeof parsed.size === 'string' && LEGACY_SIZE[parsed.size]) {
+      prefs.fontSize = LEGACY_SIZE[parsed.size];
+    }
+    return prefs;
+  }
+
+  function loadBookmarks() {
+    try {
+      var parsed = JSON.parse(store.get(BOOKMARK_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed.filter(function (id) { return typeof id === 'string'; }) : [];
+    } catch (e) { return []; }
+  }
+
+  var state = {
+    index: 0,
+    prefs: loadPrefs(),
+    bookmarks: loadBookmarks(),
+    immersive: false,
+    overlay: null,
+    lastFocus: null,
+    ready: false
+  };
+
+  /* ---------------- DOM ---------------- */
+
+  var UI = {
+    progressTrack: document.getElementById('progressTrack'),
+    progressFill: document.getElementById('progressFill'),
+    backBtn: document.getElementById('backBtn'),
+    headerChapter: document.getElementById('headerChapter'),
+    bookmarkBtn: document.getElementById('bookmarkBtn'),
+    bookmarkLabel: document.getElementById('bookmarkLabel'),
+    bookmarkUse: document.getElementById('bookmarkUse'),
+    tocToggle: document.getElementById('tocToggle'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    immersiveBtn: document.getElementById('immersiveBtn'),
+    immersiveLabel: document.getElementById('immersiveLabel'),
+    railPrev: document.getElementById('railPrev'),
+    railNext: document.getElementById('railNext'),
+    railToc: document.getElementById('railToc'),
+    railSettings: document.getElementById('railSettings'),
+    railImmersive: document.getElementById('railImmersive'),
+    railShare: document.getElementById('railShare'),
+    chapter: document.getElementById('chapter'),
+    chapterEyebrow: document.getElementById('chapterEyebrow'),
+    chapterTitle: document.getElementById('chapterTitle'),
+    metaAuthor: document.getElementById('metaAuthor'),
+    metaDate: document.getElementById('metaDate'),
+    metaWords: document.getElementById('metaWords'),
+    metaTime: document.getElementById('metaTime'),
+    metaViews: document.getElementById('metaViews'),
+    chapterBody: document.getElementById('chapterBody'),
+    chapterEndLabel: document.getElementById('chapterEndLabel'),
+    footPrev: document.getElementById('footPrev'),
+    footPrevTitle: document.getElementById('footPrevTitle'),
+    footPrevMeta: document.getElementById('footPrevMeta'),
+    footNext: document.getElementById('footNext'),
+    footNextTitle: document.getElementById('footNextTitle'),
+    footNextMeta: document.getElementById('footNextMeta'),
+    backToToc: document.getElementById('backToToc'),
+    goTop: document.getElementById('goTop'),
+    tocAside: document.getElementById('tocAside'),
+    tocList: document.getElementById('tocList'),
+    tocCount: document.getElementById('tocCount'),
+    novelMeta: document.getElementById('novelMeta'),
+    hudPct: document.getElementById('hudPct'),
+    hudRemain: document.getElementById('hudRemain'),
+    hudRing: document.getElementById('hudRing'),
+    mPrev: document.getElementById('mPrev'),
+    mToc: document.getElementById('mToc'),
+    mPercent: document.getElementById('mPercent'),
+    mRemain: document.getElementById('mRemain'),
+    mSettings: document.getElementById('mSettings'),
+    mNext: document.getElementById('mNext'),
+    exitImmersive: document.getElementById('exitImmersive'),
+    immersiveHandle: document.getElementById('immersiveHandle'),
+    immersiveBar: document.getElementById('immersiveBar'),
+    iPrev: document.getElementById('iPrev'),
+    iNext: document.getElementById('iNext'),
+    iPercent: document.getElementById('iPercent'),
+    iRemain: document.getElementById('iRemain'),
+    scrim: document.getElementById('scrim'),
+    settingsPanel: document.getElementById('settingsPanel'),
+    settingsClose: document.getElementById('settingsClose'),
+    themeGroup: document.getElementById('themeGroup'),
+    fontSize: document.getElementById('fontSize'),
+    fontSizeValue: document.getElementById('fontSizeValue'),
+    fontDown: document.getElementById('fontDown'),
+    fontUp: document.getElementById('fontUp'),
+    resetPrefs: document.getElementById('resetPrefs'),
+    chapterSheet: document.getElementById('chapterSheet'),
+    sheetClose: document.getElementById('sheetClose'),
+    sheetTocList: document.getElementById('sheetTocList'),
+    sheetMeta: document.getElementById('sheetMeta'),
+    sheetBackToTop: document.getElementById('sheetBackToTop'),
+    toastRegion: document.getElementById('toastRegion'),
+    liveRegion: document.getElementById('liveRegion')
+  };
+
+  /* ---------------- Preferences UI ---------------- */
+
+  function syncThemeSwatches() {
+    UI.themeGroup.querySelectorAll('[data-theme-value]').forEach(function (button) {
+      var active = button.getAttribute('data-theme-value') === state.prefs.theme;
+      button.setAttribute('aria-checked', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+  }
+
+  function applyPrefs() {
+    var root = document.documentElement;
+    ['theme', 'font', 'leading', 'width', 'align'].forEach(function (key) {
+      root.setAttribute('data-' + key, state.prefs[key]);
+    });
+    root.style.setProperty('--reading-size', state.prefs.fontSize + 'px');
+    root.setAttribute('data-font-size', String(state.prefs.fontSize));
+
+    document.querySelectorAll('#settingsPanel input[type="radio"]').forEach(function (input) {
+      input.checked = state.prefs[input.name] === input.value;
+    });
+
+    UI.fontSize.value = String(state.prefs.fontSize);
+    UI.fontSizeValue.textContent = state.prefs.fontSize + ' px';
+    UI.fontSize.setAttribute('aria-valuetext', state.prefs.fontSize + ' piksel');
+    UI.fontDown.disabled = state.prefs.fontSize <= 16;
+    UI.fontUp.disabled = state.prefs.fontSize >= 28;
+    syncThemeSwatches();
+  }
+
+  function savePrefs() {
+    store.set(PREF_KEY, JSON.stringify(state.prefs));
+  }
+
+  function captureReadingAnchor() {
+    if (window.scrollY < 40) return null; // at the top, stay at the top
+    var paragraphs = UI.chapterBody.children;
+    for (var i = 0; i < paragraphs.length; i++) {
+      var rect = paragraphs[i].getBoundingClientRect();
+      if (rect.bottom > 0) return { index: i, top: rect.top };
+    }
+    return null;
+  }
+
+  function restoreReadingAnchor(anchor) {
+    if (!anchor) return;
+    var paragraph = UI.chapterBody.children[anchor.index];
+    if (!paragraph) return;
+    var rect = paragraph.getBoundingClientRect();
+    jumpTo(window.scrollY + rect.top - anchor.top);
+  }
+
+  function applyPrefsWithAnchor() {
+    var anchor = captureReadingAnchor();
+    applyPrefs();
+    requestAnimationFrame(function () {
+      restoreReadingAnchor(anchor);
+      updateProgress();
+      savePosition();
+    });
+  }
+
+  function setTheme(theme) {
+    if (ALLOWED.theme.indexOf(theme) === -1) return;
+    state.prefs.theme = theme;
+    savePrefs();
+    applyPrefs();
+    requestAnimationFrame(updateProgress);
+  }
+
+  function setFontSize(value) {
+    var size = Math.round(Number(value));
+    if (!Number.isFinite(size)) return;
+    state.prefs.fontSize = clamp(size, 16, 28);
+    savePrefs();
+    applyPrefsWithAnchor();
+  }
+
+  function cycleTheme() {
+    var next = THEME_ORDER[(THEME_ORDER.indexOf(state.prefs.theme) + 1) % THEME_ORDER.length];
+    setTheme(next);
+    toast('Tema: ' + THEME_LABEL[next], 1500);
+  }
+
+  /* ---------------- Toast ---------------- */
+
+  function toast(message, duration) {
+    var ms = typeof duration === 'number' ? duration : 3200;
+    while (UI.toastRegion.children.length >= 3) {
+      UI.toastRegion.removeChild(UI.toastRegion.firstElementChild);
+    }
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    var dot = document.createElement('span');
+    dot.className = 'toast-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    var text = document.createElement('span');
+    text.className = 'toast-text';
+    text.textContent = message;
+    el.append(dot, text);
+    UI.toastRegion.append(el);
+    requestAnimationFrame(function () { el.classList.add('is-in'); });
+    window.setTimeout(function () {
+      el.classList.remove('is-in');
+      window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+    }, ms);
+  }
+
+  /* ---------------- Rendering ---------------- */
+
+  function buildTocItem(chapter, index) {
+    var li = document.createElement('li');
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'toc-item' + (index === state.index ? ' is-active' : '');
+    button.setAttribute('data-chapter', chapter.id);
+    if (index === state.index) button.setAttribute('aria-current', 'page');
+    button.setAttribute('aria-label', 'Bab ' + chapter.number + ': ' + chapter.title);
+
+    var num = document.createElement('span');
+    num.className = 'toc-num';
+    num.textContent = String(chapter.number).padStart(2, '0');
+
+    var body = document.createElement('span');
+    body.className = 'toc-item-body';
+    var title = document.createElement('span');
+    title.className = 'toc-item-title';
+    title.textContent = chapter.title;
+    var meta = document.createElement('span');
+    meta.className = 'toc-item-meta';
+    meta.textContent = '± ' + chapter.minutes + ' menit';
+    body.append(title, meta);
+
+    var dot = document.createElement('span');
+    dot.className = 'toc-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    button.append(num, body, dot);
+    button.addEventListener('click', function () { goToChapter(index); });
+    li.append(button);
+    return li;
+  }
+
+  function renderToc() {
+    UI.tocList.replaceChildren.apply(UI.tocList, CHAPTERS.map(buildTocItem));
+    UI.sheetTocList.replaceChildren.apply(UI.sheetTocList, CHAPTERS.map(buildTocItem));
+    UI.tocCount.textContent = CHAPTERS.length + ' bab';
+    UI.sheetMeta.textContent = NOVEL.title + ' · ' + CHAPTERS.length + ' bab';
+    UI.novelMeta.textContent = CHAPTERS.length + ' bab · ' + formatInt(totalWords) + ' kata';
+  }
+
+  function updateNavigation() {
+    var prev = CHAPTERS[state.index - 1] || null;
+    var next = CHAPTERS[state.index + 1] || null;
+
+    [UI.railPrev, UI.mPrev, UI.iPrev, UI.footPrev].forEach(function (button) {
+      button.disabled = !prev;
+      button.setAttribute('aria-disabled', String(!prev));
+    });
+    [UI.railNext, UI.mNext, UI.iNext, UI.footNext].forEach(function (button) {
+      button.disabled = !next;
+      button.setAttribute('aria-disabled', String(!next));
+    });
+
+    UI.railPrev.setAttribute('aria-label', prev ? 'Bab sebelumnya: ' + prev.title : 'Tidak ada bab sebelumnya');
+    UI.railNext.setAttribute('aria-label', next ? 'Bab berikutnya: ' + next.title : 'Tidak ada bab berikutnya');
+    UI.footPrev.setAttribute('aria-label', prev ? 'Bab sebelumnya: ' + prev.title : 'Tidak ada bab sebelumnya');
+    UI.footNext.setAttribute('aria-label', next ? 'Bab berikutnya: ' + next.title : 'Tidak ada bab berikutnya');
+
+    UI.footPrevTitle.textContent = prev ? prev.title : 'Awal cerita';
+    UI.footPrevMeta.textContent = prev ? 'Bab ' + prev.number + ' · ± ' + prev.minutes + ' menit' : 'Tidak ada bab sebelumnya';
+    UI.footNextTitle.textContent = next ? next.title : 'Tamat';
+    UI.footNextMeta.textContent = next ? 'Bab ' + next.number + ' · ± ' + next.minutes + ' menit' : 'Tidak ada bab berikutnya';
+  }
+
+  function updateBookmark() {
+    var chapter = CHAPTERS[state.index];
+    var active = state.bookmarks.indexOf(chapter.id) !== -1;
+    UI.bookmarkBtn.classList.toggle('is-on', active);
+    UI.bookmarkBtn.setAttribute('aria-pressed', String(active));
+    UI.bookmarkBtn.setAttribute('aria-label', (active ? 'Hapus bookmark: ' : 'Simpan bookmark: ') + chapter.title);
+    UI.bookmarkLabel.textContent = active ? 'Tersimpan' : 'Bookmark';
+    UI.bookmarkUse.setAttribute('href', active ? '#i-bookmark-fill' : '#i-bookmark');
+  }
+
+  function renderChapter() {
+    var chapter = CHAPTERS[state.index];
+
+    document.title = chapter.title + ' — ' + NOVEL.title + ' | Fiksia Reader';
+    UI.headerChapter.textContent = 'Bab ' + chapter.number + ' · ' + chapter.title;
+    UI.chapterEyebrow.textContent = 'Bab ' + chapter.number;
+    UI.chapterTitle.textContent = chapter.title;
+    UI.metaAuthor.textContent = NOVEL.author;
+    UI.metaDate.textContent = formatDate(chapter.published);
+    UI.metaDate.setAttribute('datetime', chapter.published);
+    UI.metaWords.textContent = formatInt(chapter.words) + ' kata';
+    UI.metaTime.textContent = '± ' + chapter.minutes + ' menit baca';
+    UI.metaViews.textContent = formatCompact(chapter.views) + ' kali dibaca';
+    UI.chapterEndLabel.textContent = 'Akhir Bab ' + chapter.number;
+
+    var fragment = document.createDocumentFragment();
+    chapter.paragraphs.forEach(function (paragraph) {
+      var p = document.createElement('p');
+      p.textContent = paragraph;
+      fragment.append(p);
+    });
+    UI.chapterBody.replaceChildren(fragment);
+
+    renderToc();
+    updateNavigation();
+    updateBookmark();
+    updateProgress();
+  }
+
+  /* ---------------- Progress ---------------- */
+
+  function progressRange() {
+    var body = UI.chapterBody;
+    var top = body.getBoundingClientRect().top + window.scrollY;
+    var viewport = window.innerHeight;
+    var start = top - Math.min(120, viewport * 0.12);
+    var end = Math.max(start + 1, top + body.offsetHeight - viewport * 0.7);
+    return { start: start, end: end };
+  }
+
+  function currentProgress() {
+    var range = progressRange();
+    return clamp((window.scrollY - range.start) / (range.end - range.start), 0, 1);
+  }
+
+  function remainingLabel(chapter, progress, style) {
+    if (progress >= 0.995) {
+      return style === 'short' ? 'selesai' : 'Selesai';
+    }
+    var minutes = (chapter.words * (1 - progress)) / WORDS_PER_MINUTE;
+    if (minutes < 0.5) {
+      if (style === 'short') return '<1 mnt';
+      if (style === 'immersive') return '± <1 mnt tersisa';
+      return 'sisa <1 mnt';
+    }
+    var rounded = Math.max(1, Math.round(minutes));
+    if (style === 'short') return 'sisa ' + rounded + ' mnt';
+    if (style === 'immersive') return '± ' + rounded + ' mnt tersisa';
+    return 'sisa ' + rounded + ' mnt';
+  }
+
+  function updateProgress() {
+    var chapter = CHAPTERS[state.index];
+    var progress = currentProgress();
+    var percent = Math.round(progress * 100);
+
+    UI.progressFill.style.width = percent + '%';
+    UI.progressTrack.setAttribute('aria-valuenow', String(percent));
+    UI.progressTrack.setAttribute('aria-valuetext', percent + ' persen dibaca');
+
+    UI.hudPct.textContent = percent + '%';
+    UI.hudRemain.textContent = remainingLabel(chapter, progress, 'hud');
+    UI.mPercent.textContent = percent + '%';
+    UI.mRemain.textContent = remainingLabel(chapter, progress, 'short');
+    UI.iPercent.textContent = percent + '%';
+    UI.iRemain.textContent = remainingLabel(chapter, progress, 'immersive');
+
+    var circumference = 2 * Math.PI * 15;
+    UI.hudRing.style.strokeDasharray = String(circumference);
+    UI.hudRing.style.strokeDashoffset = String(circumference * (1 - progress));
+  }
+
+  function savePosition() {
+    if (!state.ready) return;
+    var chapter = CHAPTERS[state.index];
+    store.set(POS_PREFIX + chapter.id, currentProgress().toFixed(4));
+  }
+
+  function scrollTargetFor(progress) {
+    var range = progressRange();
+    return Math.max(0, range.start + progress * (range.end - range.start));
+  }
+
+  function jumpTo(top) {
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, top);
+    root.style.scrollBehavior = previous;
+  }
+
+  function restorePosition(chapter) {
+    var raw = store.get(POS_PREFIX + chapter.id);
+    var saved = raw === null ? 0 : parseFloat(raw);
+
+    if (Number.isFinite(saved) && saved > 0.05 && saved < 0.95) {
+      jumpTo(scrollTargetFor(saved));
+      updateProgress();
+      window.setTimeout(function () {
+        toast('Melanjutkan dari ' + Math.round(saved * 100) + '%', 2800);
+      }, 420);
+    } else {
+      jumpTo(0);
+      updateProgress();
+    }
+  }
+
+  /* ---------------- Chapter navigation ---------------- */
+
+  function goToChapter(index, options) {
+    if (index < 0 || index >= CHAPTERS.length) return;
+    var opts = options || {};
+    if (state.ready) savePosition();
+
+    var chapter = CHAPTERS[index];
+    state.index = index;
+    renderChapter();
+
+    if (opts.announce !== false) {
+      UI.liveRegion.textContent = 'Bab ' + chapter.number + ', ' + chapter.title;
+    }
+
+    store.set(LAST_CHAPTER_KEY, chapter.id);
+    try { history.replaceState(null, '', '#' + chapter.id); } catch (e) { /* file:// can restrict history */ }
+
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        if (opts.restore === false) {
+          jumpTo(0);
+          updateProgress();
+        } else {
+          restorePosition(chapter);
+        }
+        document.body.classList.remove('bar-hidden');
+        lastScrollY = window.scrollY;
+      });
+    });
+
+    if (state.overlay) closeOverlay(true);
+    closeTocDrawer(true);
+  }
+
+  function toggleBookmark() {
+    var chapter = CHAPTERS[state.index];
+    var index = state.bookmarks.indexOf(chapter.id);
+    if (index === -1) {
+      state.bookmarks.push(chapter.id);
+      toast('Bab ditandai di bookmark', 2000);
+    } else {
+      state.bookmarks.splice(index, 1);
+      toast('Bookmark bab dihapus', 2000);
+    }
+    store.set(BOOKMARK_KEY, JSON.stringify(state.bookmarks));
+    updateBookmark();
+  }
+
+  async function shareChapter() {
+    var chapter = CHAPTERS[state.index];
+    var data = {
+      title: chapter.title + ' — ' + NOVEL.title,
+      text: 'Baca Bab ' + chapter.number + ' "' + chapter.title + '" dari ' + NOVEL.title + ' karya ' + NOVEL.author + '.',
+      url: window.location.href
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(data);
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(window.location.href);
+        toast('Tautan bab disalin ke papan klip', 2400);
+        return;
+      }
+      toast('Salin tautan dari bilah alamat untuk membagikan bab ini.', 3200);
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      toast('Tidak dapat membagikan otomatis. Salin tautan dari bilah alamat.', 3200);
+    }
+  }
+
+  /* ---------------- Overlays ---------------- */
+
+  function showScrim() {
+    UI.scrim.hidden = false;
+    requestAnimationFrame(function () { UI.scrim.classList.add('is-on'); });
+  }
+
+  function hideScrim() {
+    UI.scrim.classList.remove('is-on');
+    window.setTimeout(function () {
+      if (!UI.scrim.classList.contains('is-on')) UI.scrim.hidden = true;
+    }, 200);
+  }
+
+  function openOverlay(element, focusTarget) {
+    if (state.overlay) closeOverlay(true);
+    state.lastFocus = document.activeElement;
+    state.overlay = element.id;
+    element.hidden = false;
+    requestAnimationFrame(function () { element.classList.add('is-open'); });
+    showScrim();
+    document.body.classList.add('overlay-open');
+    syncOverlayButtons();
+    if (focusTarget) {
+      window.setTimeout(function () { focusTarget.focus({ preventScroll: true }); }, 70);
+    }
+  }
+
+  function closeOverlay(silent) {
+    if (!state.overlay) return;
+    if (state.overlay === 'toc-drawer') {
+      closeTocDrawer(Boolean(silent));
+      return;
+    }
+    var element = document.getElementById(state.overlay);
+    if (element) {
+      element.classList.remove('is-open');
+      window.setTimeout(function () {
+        if (!element.classList.contains('is-open')) element.hidden = true;
+      }, 220);
+    }
+    state.overlay = null;
+    hideScrim();
+    document.body.classList.remove('overlay-open');
+    if (!silent && state.lastFocus && typeof state.lastFocus.focus === 'function') {
+      try { state.lastFocus.focus({ preventScroll: true }); } catch (e) { /* detached node */ }
+    }
+    state.lastFocus = null;
+    syncOverlayButtons();
+  }
+
+  function openSettings() {
+    openOverlay(UI.settingsPanel, UI.settingsClose);
+  }
+
+  function closeSettings() {
+    closeOverlay();
+  }
+
+  function toggleSettings() {
+    if (state.overlay === 'settingsPanel') closeSettings();
+    else openSettings();
+  }
+
+  function openChapterSheet() {
+    openOverlay(UI.chapterSheet, UI.sheetClose);
+  }
+
+  function openTocDrawer() {
+    if (state.overlay) closeOverlay(true);
+    state.lastFocus = document.activeElement;
+    state.overlay = 'toc-drawer';
+    document.body.classList.add('toc-drawer-open');
+    showScrim();
+    syncOverlayButtons();
+    window.setTimeout(function () {
+      var active = UI.tocList.querySelector('.is-active');
+      if (active) active.focus({ preventScroll: true });
+    }, 80);
+  }
+
+  function closeTocDrawer(silent) {
+    if (!document.body.classList.contains('toc-drawer-open')) return;
+    document.body.classList.remove('toc-drawer-open');
+    if (state.overlay === 'toc-drawer') {
+      state.overlay = null;
+      hideScrim();
+      if (!silent && state.lastFocus && typeof state.lastFocus.focus === 'function') {
+        try { state.lastFocus.focus({ preventScroll: true }); } catch (e) { /* detached node */ }
+      }
+      state.lastFocus = null;
+    }
+    syncOverlayButtons();
+  }
+
+  function toggleChapters() {
+    var width = window.innerWidth;
+    if (width <= 768) {
+      if (state.overlay === 'chapterSheet') closeOverlay();
+      else openChapterSheet();
+      return;
+    }
+    if (width < 1024) {
+      if (document.body.classList.contains('toc-drawer-open')) closeTocDrawer();
+      else openTocDrawer();
+      return;
+    }
+    document.body.classList.toggle('toc-closed');
+    syncOverlayButtons();
+    requestAnimationFrame(updateProgress);
+  }
+
+  function syncOverlayButtons() {
+    var settingsOpen = state.overlay === 'settingsPanel';
+    [UI.settingsBtn, UI.railSettings, UI.mSettings].forEach(function (button) {
+      button.setAttribute('aria-expanded', String(settingsOpen));
+    });
+
+    var width = window.innerWidth;
+    var tocOpen;
+    if (width <= 768) tocOpen = state.overlay === 'chapterSheet';
+    else if (width < 1024) tocOpen = document.body.classList.contains('toc-drawer-open');
+    else tocOpen = !document.body.classList.contains('toc-closed');
+    [UI.tocToggle, UI.railToc, UI.mToc].forEach(function (button) {
+      button.setAttribute('aria-expanded', String(tocOpen));
+    });
+  }
+
+  function syncTocButton() {
+    syncOverlayButtons();
+  }
+
+  function goToChapterList() {
+    var width = window.innerWidth;
+    if (width <= 768) {
+      openChapterSheet();
+      return;
+    }
+    if (width < 1024) {
+      openTocDrawer();
+      return;
+    }
+    document.body.classList.remove('toc-closed');
+    syncOverlayButtons();
+    window.requestAnimationFrame(function () {
+      var active = UI.tocList.querySelector('.is-active');
+      if (active) {
+        active.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+        active.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function setImmersive(on) {
+    state.immersive = Boolean(on);
+    document.body.classList.toggle('immersive', state.immersive);
+    UI.immersiveBtn.setAttribute('aria-pressed', String(state.immersive));
+    UI.immersiveBtn.setAttribute('aria-label', state.immersive ? 'Keluar dari mode imersif' : 'Masuk mode imersif');
+    UI.railImmersive.setAttribute('aria-pressed', String(state.immersive));
+    UI.railImmersive.setAttribute('aria-label', state.immersive ? 'Keluar dari mode imersif' : 'Masuk mode imersif');
+    UI.immersiveLabel.textContent = state.immersive ? 'Keluar' : 'Imersif';
+
+    if (state.immersive) {
+      if (state.overlay) closeOverlay(true);
+      closeTocDrawer(true);
+      UI.immersiveBar.classList.remove('is-visible');
+      UI.immersiveHandle.setAttribute('aria-expanded', 'false');
+      UI.exitImmersive.focus({ preventScroll: true });
+      toast('Mode imersif · tekan Esc untuk keluar', 2600);
+    } else {
+      UI.immersiveBar.classList.remove('is-visible');
+      UI.immersiveHandle.setAttribute('aria-expanded', 'false');
+      UI.immersiveBtn.focus({ preventScroll: true });
+    }
+    requestAnimationFrame(updateProgress);
+  }
+
+  /* ---------------- Focus trap ---------------- */
+
+  function trapFocus(event, container) {
+    if (event.key !== 'Tab') return;
+    var nodes = container.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
+    if (!nodes.length) return;
+    var first = nodes[0];
+    var last = nodes[nodes.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  /* ---------------- Events ---------------- */
+
+  UI.backBtn.addEventListener('click', function () {
+    toast('Di aplikasi, tombol ini membuka halaman novel. Prototipe ini berdiri sendiri.', 3600);
+  });
+
+  UI.bookmarkBtn.addEventListener('click', toggleBookmark);
+  UI.tocToggle.addEventListener('click', toggleChapters);
+  UI.settingsBtn.addEventListener('click', toggleSettings);
+  UI.immersiveBtn.addEventListener('click', function () { setImmersive(!state.immersive); });
+
+  UI.railPrev.addEventListener('click', function () { goToChapter(state.index - 1); });
+  UI.railNext.addEventListener('click', function () { goToChapter(state.index + 1); });
+  UI.railToc.addEventListener('click', toggleChapters);
+  UI.railSettings.addEventListener('click', toggleSettings);
+  UI.railImmersive.addEventListener('click', function () { setImmersive(!state.immersive); });
+  UI.railShare.addEventListener('click', shareChapter);
+
+  UI.footPrev.addEventListener('click', function () { goToChapter(state.index - 1); });
+  UI.footNext.addEventListener('click', function () { goToChapter(state.index + 1); });
+  UI.backToToc.addEventListener('click', goToChapterList);
+  UI.goTop.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  });
+
+  UI.mPrev.addEventListener('click', function () { goToChapter(state.index - 1); });
+  UI.mNext.addEventListener('click', function () { goToChapter(state.index + 1); });
+  UI.mToc.addEventListener('click', openChapterSheet);
+  UI.mSettings.addEventListener('click', openSettings);
+
+  UI.iPrev.addEventListener('click', function () { goToChapter(state.index - 1); });
+  UI.iNext.addEventListener('click', function () { goToChapter(state.index + 1); });
+  UI.exitImmersive.addEventListener('click', function () { setImmersive(false); });
+  UI.immersiveHandle.addEventListener('click', function () {
+    var open = UI.immersiveBar.classList.toggle('is-visible');
+    UI.immersiveHandle.setAttribute('aria-expanded', String(open));
+  });
+
+  UI.settingsClose.addEventListener('click', closeSettings);
+  UI.sheetClose.addEventListener('click', function () { closeOverlay(); });
+  UI.sheetBackToTop.addEventListener('click', function () { closeOverlay(); });
+  UI.scrim.addEventListener('click', function () {
+    if (state.overlay === 'toc-drawer') closeTocDrawer();
+    else closeOverlay();
+  });
+  UI.scrim.addEventListener('wheel', function (event) { event.preventDefault(); }, { passive: false });
+  UI.scrim.addEventListener('touchmove', function (event) { event.preventDefault(); }, { passive: false });
+
+  UI.resetPrefs.addEventListener('click', function () {
+    state.prefs = Object.assign({}, DEFAULT_PREFS);
+    savePrefs();
+    applyPrefsWithAnchor();
+    toast('Preferensi diatur ulang', 1800);
+  });
+
+  UI.settingsPanel.addEventListener('change', function (event) {
+    var input = event.target.closest('input[type="radio"]');
+    if (!input) return;
+    var key = input.name;
+    if (!ALLOWED[key] || ALLOWED[key].indexOf(input.value) === -1) return;
+    state.prefs[key] = input.value;
+    savePrefs();
+    applyPrefsWithAnchor();
+  });
+
+  UI.themeGroup.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-theme-value]');
+    if (!button) return;
+    setTheme(button.getAttribute('data-theme-value'));
+  });
+
+  UI.themeGroup.addEventListener('keydown', function (event) {
+    var buttons = Array.from(UI.themeGroup.querySelectorAll('[data-theme-value]'));
+    var index = buttons.indexOf(document.activeElement);
+    if (index === -1) return;
+    var nextIndex = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % buttons.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + buttons.length) % buttons.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = buttons.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    var nextButton = buttons[nextIndex];
+    setTheme(nextButton.getAttribute('data-theme-value'));
+    nextButton.focus();
+  });
+
+  UI.fontSize.addEventListener('input', function () { setFontSize(UI.fontSize.value); });
+  UI.fontDown.addEventListener('click', function () { setFontSize(state.prefs.fontSize - 1); });
+  UI.fontUp.addEventListener('click', function () { setFontSize(state.prefs.fontSize + 1); });
+
+  UI.settingsPanel.addEventListener('keydown', function (event) { trapFocus(event, UI.settingsPanel); });
+  UI.chapterSheet.addEventListener('keydown', function (event) { trapFocus(event, UI.chapterSheet); });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      if (state.overlay) {
+        event.preventDefault();
+        if (state.overlay === 'settingsPanel') closeSettings();
+        else closeOverlay();
+        return;
+      }
+      if (document.body.classList.contains('toc-drawer-open')) {
+        event.preventDefault();
+        closeTocDrawer();
+        return;
+      }
+      if (state.immersive) {
+        event.preventDefault();
+        setImmersive(false);
+        return;
+      }
+    }
+
+    if (state.overlay) return;
+
+    var target = event.target;
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goToChapter(state.index - 1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      goToChapter(state.index + 1);
+    } else if (event.key === 'j' || event.key === 'J') {
+      event.preventDefault();
+      window.scrollBy({ top: window.innerHeight * 0.82, behavior: scrollBehavior() });
+    } else if (event.key === 'k' || event.key === 'K') {
+      event.preventDefault();
+      window.scrollBy({ top: -window.innerHeight * 0.82, behavior: scrollBehavior() });
+    } else if ((event.key === 'f' || event.key === 'F') && !event.repeat) {
+      event.preventDefault();
+      setImmersive(!state.immersive);
+    } else if ((event.key === 't' || event.key === 'T') && !event.repeat) {
+      event.preventDefault();
+      cycleTheme();
+    } else if ((event.key === 's' || event.key === 'S') && !event.repeat) {
+      event.preventDefault();
+      toggleSettings();
+    }
+  });
+
+  var scrollPending = false;
+  var saveTimer = 0;
+  var lastScrollY = window.scrollY;
+
+  function updateBarVisibility() {
+    if (window.innerWidth > 768) {
+      document.body.classList.remove('bar-hidden');
+      lastScrollY = window.scrollY;
+      return;
+    }
+    var y = window.scrollY;
+    var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    if (y <= 80 || y >= maxScroll - 8) {
+      document.body.classList.remove('bar-hidden');
+    } else if (y > lastScrollY + 6) {
+      document.body.classList.add('bar-hidden');
+    } else if (y < lastScrollY - 6) {
+      document.body.classList.remove('bar-hidden');
+    }
+    lastScrollY = y;
+  }
+
+  window.addEventListener('scroll', function () {
+    if (scrollPending) return;
+    scrollPending = true;
+    window.requestAnimationFrame(function () {
+      scrollPending = false;
+      updateProgress();
+      updateBarVisibility();
+      window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(savePosition, 260);
+    });
+  }, { passive: true });
+
+  window.addEventListener('pagehide', savePosition);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') savePosition();
+  });
+
+  var resizeTimer = 0;
+  window.addEventListener('resize', function () {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(function () {
+      if (window.innerWidth <= 768 && state.overlay === 'toc-drawer') closeTocDrawer(true);
+      if (window.innerWidth >= 1024) {
+        document.body.classList.remove('toc-drawer-open');
+        if (state.overlay === 'toc-drawer') { state.overlay = null; hideScrim(); }
+      }
+      syncOverlayButtons();
+      updateBarVisibility();
+      updateProgress();
+    }, 120);
+  });
+
+  window.addEventListener('hashchange', function () {
+    var id = window.location.hash.replace('#', '');
+    var index = CHAPTERS.findIndex(function (chapter) { return chapter.id === id; });
+    if (index !== -1 && index !== state.index) goToChapter(index);
+  });
+
+  /* ---------------- Boot ---------------- */
+
+  function boot() {
+    applyPrefs();
+    syncTocButton();
+
+    var hash = window.location.hash.replace('#', '');
+    var initial = CHAPTERS.findIndex(function (chapter) { return chapter.id === hash; });
+    if (initial === -1) {
+      var last = store.get(LAST_CHAPTER_KEY);
+      initial = CHAPTERS.findIndex(function (chapter) { return chapter.id === last; });
+    }
+    if (initial === -1) initial = 0;
+    state.index = initial;
+    store.set(LAST_CHAPTER_KEY, CHAPTERS[state.index].id);
+
+    renderChapter();
+    state.ready = true;
+    document.body.classList.remove('bar-hidden');
+
+    try {
+      if (window.location.hash !== '#' + CHAPTERS[state.index].id) {
+        history.replaceState(null, '', '#' + CHAPTERS[state.index].id);
+      }
+    } catch (e) { /* file:// can restrict history */ }
+
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () { restorePosition(CHAPTERS[state.index]); });
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
